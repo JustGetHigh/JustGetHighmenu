@@ -35,7 +35,6 @@
       cursor: pointer;
       transition: box-shadow .2s;
     }
-    /* 放大图片遮罩 */
     .img-zoom-modal {
       display: none; position: fixed; z-index: 10001; left:0;top:0;right:0;bottom:0;
       background: rgba(10,25,30,0.91);
@@ -75,9 +74,7 @@
       margin: 4px 0 20px 0;
       letter-spacing: 1.5px;
       text-shadow: 0 1px 8px #153f3860;
-      /* 可自定义背景或加边框等 */
     }
-    /* 名称行优化 */
     .menu-name-row {
       display: flex;
       align-items: center;
@@ -151,19 +148,64 @@
   <div class="footer">
     JustGetHigh &copy; Menu | <a href="https://t.me/J420GH78" target="_blank">Telegram-Order</a>
   </div>
+
   <!-- 图片放大弹窗 -->
   <div class="img-zoom-modal" id="zoomModal" onclick="this.classList.remove('active')">
     <img id="zoomedImg" src="" alt="zoom"/>
   </div>
-  <script>
-    // 用 opensheet.elk.sh 读取 Google Sheet
-    const SHEET_ID = "1_vY7Cu22ZjBjTH8aS9Fze3_TN7HCkHUm012YtSZWrys";
-    const SHEET_TAB = "jghmenu";
-    const SHEET_URL = `https://opensheet.elk.sh/${SHEET_ID}/${SHEET_TAB}`;
-    // 广告 banner 的表
-    const SHEET_AD_TAB = "jghad";
-    const SHEET_AD_URL = `https://opensheet.elk.sh/${SHEET_ID}/${SHEET_AD_TAB}`;
 
+  <!-- 广告弹窗 -->
+  <div class="ad-modal-bg hidden" id="adModal">
+    <div class="ad-modal">
+      <img id="adImg" src="" alt="Promo" />
+      <button class="ad-close" type="button" onclick="window.closeAd()">×</button>
+    </div>
+  </div>
+
+  <style>
+    .ad-modal-bg {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.78);
+      display: flex;
+      align-items: center; justify-content: center;
+      z-index: 10000;
+    }
+    .hidden { display: none !important; }
+    .ad-modal {
+      position: relative;
+      max-width: 90vw; max-height: 80vh;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 4px 25px #000a;
+      animation: popIn .35s ease;
+      background: #111;
+    }
+    .ad-modal img {
+      width: 100%; height: auto; display:block;
+      background: #111;
+    }
+    .ad-close {
+      position: absolute; top: 6px; right: 6px;
+      background: rgba(0,0,0,0.6); color: #fff;
+      border: none; border-radius: 50%;
+      width: 32px; height: 32px;
+      font-size: 20px; font-weight: bold;
+      cursor: pointer; line-height: 30px;
+    }
+    .ad-close:hover { background: rgba(0,0,0,0.85); }
+    @keyframes popIn {
+      from { transform: scale(0.85); opacity: 0; }
+      to   { transform: scale(1);     opacity: 1; }
+    }
+  </style>
+
+  <script>
+    // Google Apps Script 接口
+    const GAS_URL = 'https://script.google.com/macros/s/AKfycbz_55Q4qEcyKvdCEwsedckh34HzzN7gjTurcNI9w3-Id_RuMhW8majtAKvu8mi1ssmi/exec';
+    const SHEET_URL = `${GAS_URL}?sheet=jghmenu`;
+    const SHEET_AD_URL = `${GAS_URL}?sheet=jghad`;
+
+    // 加载广告
     fetch(SHEET_AD_URL)
       .then(res => res.json())
       .then(rows => {
@@ -178,21 +220,23 @@
         if (!modal || !imgEl) return;
 
         imgEl.src = adImg;
-        modal.classList.remove('hidden');  // 显示弹窗
+        modal.classList.remove('hidden');
       })
       .catch(err => console.error('广告加载失败:', err));
+
+    // 加载菜单
     fetch(SHEET_URL)
-      .then(res=>res.json())
-      .then(rows=>{
-        const html = rows.map(obj=>{
+      .then(res => res.json())
+      .then(rows => {
+        const html = rows.map(obj => {
           let specs = '';
-          for(let i=1;i<=3;i++){
-            if(obj['spec'+i] && obj['price'+i]){
-              specs += `<span class="menu-spec">${obj['spec'+i]}<span class="menu-price">${obj['price'+i]}</span></span>`;
+          for (let i = 1; i <= 3; i++) {
+            if (obj['spec' + i] && obj['price' + i]) {
+              specs += `<span class="menu-spec">${obj['spec' + i]}<span class="menu-price">${obj['price' + i]}</span></span>`;
             }
           }
           let thccbd = obj.thccbd || '';
-          if(!thccbd && (obj.thc || obj.cbd)) {
+          if (!thccbd && (obj.thc || obj.cbd)) {
             thccbd = (obj.thc ? obj.thc : '') + (obj.cbd ? (' / ' + obj.cbd) : '');
           }
           return `
@@ -200,7 +244,7 @@
               ${obj.img ? `<img class="menu-img" src="${obj.img}" loading="lazy" onclick="zoomImg(this.src)"/>` : ""}
               <div class="menu-name-row">
                 <span class="menu-badge">${obj.badge ? obj.badge : ""}</span>
-                <span class="menu-name-main" title="${obj.name||""}">${obj.name || ""}</span>
+                <span class="menu-name-main" title="${obj.name || ""}">${obj.name || ""}</span>
                 <span class="menu-type">${obj.type ? obj.type : ""}</span>
               </div>
               <div style="display:flex;align-items:center;gap:9px;margin-bottom:2px;">
@@ -214,113 +258,39 @@
         }).join('');
         document.getElementById('menu').innerHTML = html || `<div style="text-align:center;color:#ccc;margin-top:40px;">暂无菜单内容</div>`;
       })
-      .catch(err=>{
+      .catch(err => {
         document.getElementById('menu').innerHTML = "<div style='text-align:center;color:var(--tiffany);margin-top:36vw;font-size:1.08em;'>菜单加载失败，请刷新重试。</div>";
         console.error(err);
       });
 
-    // 图片放大功能
+    // 图片放大
     function zoomImg(src) {
       const modal = document.getElementById('zoomModal');
       document.getElementById('zoomedImg').src = src;
       modal.classList.add('active');
     }
-    // 关闭弹窗（点黑色遮罩即可）
     document.getElementById('zoomModal').onclick = function(e) {
-      if(e.target === this) this.classList.remove('active');
+      if (e.target === this) this.classList.remove('active');
     };
-  </script>
-  <!-- 🔽 广告弹窗（放在 </body> 之前）🔽 -->
-<div class="ad-modal-bg hidden" id="adModal">
-  <div class="ad-modal">
-    <img id="adImg" src="" alt="Promo" />
-    <button class="ad-close" type="button" onclick="window.closeAd()">×</button>
-  </div>
-</div>
 
-<style>
-  /* 广告弹窗样式 */
-  .ad-modal-bg {
-    position: fixed; inset: 0;
-    background: rgba(0,0,0,0.78);
-    display: flex;              /* 用类来控制显隐 */
-    align-items: center; justify-content: center;
-    z-index: 10000;
-  }
-  .hidden { display: none !important; }   /* 默认隐藏，避免被其它样式覆盖 */
-
-  .ad-modal {
-    position: relative;
-    max-width: 90vw; max-height: 80vh;
-    border-radius: 16px;
-    overflow: hidden;
-    box-shadow: 0 4px 25px #000a;
-    animation: popIn .35s ease;
-    background: #111;
-  }
-  .ad-modal img {
-    width: 100%; height: auto; display:block;
-    background: #111;
-  }
-  .ad-close {
-    position: absolute; top: 6px; right: 6px;
-    background: rgba(0,0,0,0.6); color: #fff;
-    border: none; border-radius: 50%;
-    width: 32px; height: 32px;
-    font-size: 20px; font-weight: bold;
-    cursor: pointer; line-height: 30px;
-  }
-  .ad-close:hover { background: rgba(0,0,0,0.85); }
-  @keyframes popIn {
-    from { transform: scale(0.85); opacity: 0; }
-    to   { transform: scale(1);     opacity: 1; }
-  }
-</style>
-
-<script>
-  // 关闭（用 class 隐藏，最稳）
-  window.closeAd = function () {
-    const modal = document.getElementById('adModal');
-    if (modal) modal.classList.add('hidden');
-  };
-
-  // 绑定背景与按钮点击；Esc 也可关闭
-  (function () {
-    const modal = document.getElementById('adModal');
-    if (!modal) return;
-
-    // 点击黑色背景时关闭（必须点到背景本身）
-    modal.addEventListener('click', function (e) {
-      if (e.target === modal) window.closeAd();
-    });
-
-    const btn = modal.querySelector('.ad-close');
-    if (btn) btn.addEventListener('click', window.closeAd);
-
-    document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') window.closeAd();
-    });
-  })();
-
-  fetch(AD_URL_AD)
-    .then(res => res.json())
-    .then(rows => {
-      if (!rows || !rows.length) return;
-      const r = rows[0] || {};
-      const enabled = String(r.enabled || '').trim().toLowerCase() === 'yes';
-      const adImg = (r.img || '').trim();
-      if (!enabled || !adImg) return;
-
+    // 关闭广告弹窗
+    window.closeAd = function () {
       const modal = document.getElementById('adModal');
-      const imgEl = document.getElementById('adImg');
-      if (!modal || !imgEl) return;
+      if (modal) modal.classList.add('hidden');
+    };
 
-      imgEl.src = adImg;
-      modal.classList.remove('hidden');  // 显示弹窗
-    })
-    .catch(err => console.error('广告加载失败:', err));
-</script>
-<!-- 🔼 广告弹窗 🔼 -->
+    (function () {
+      const modal = document.getElementById('adModal');
+      if (!modal) return;
+      modal.addEventListener('click', function (e) {
+        if (e.target === modal) window.closeAd();
+      });
+      const btn = modal.querySelector('.ad-close');
+      if (btn) btn.addEventListener('click', window.closeAd);
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') window.closeAd();
+      });
+    })();
+  </script>
 </body>
 </html>
-
