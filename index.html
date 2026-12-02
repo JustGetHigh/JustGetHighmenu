@@ -302,31 +302,23 @@
     });
   })();
 
-if (typeof AD_URL_AD !== 'undefined' && AD_URL_AD) {
   fetch(AD_URL_AD)
     .then(res => res.json())
     .then(rows => {
       if (!rows || !rows.length) return;
-
       const r = rows[0] || {};
-      const enabled = String(r.enabled || '')
-        .trim().toLowerCase() === 'yes';
+      const enabled = String(r.enabled || '').trim().toLowerCase() === 'yes';
       const adImg = (r.img || '').trim();
-
       if (!enabled || !adImg) return;
 
       const modal = document.getElementById('adModal');
       const imgEl = document.getElementById('adImg');
-
       if (!modal || !imgEl) return;
 
       imgEl.src = adImg;
-      modal.classList.remove('hidden');
+      modal.classList.remove('hidden');  // 显示弹窗
     })
     .catch(err => console.error('广告加载失败:', err));
-} else {
-  console.warn('广告地址未配置，跳过广告加载');
-}
 </script>
 <!-- 🔼 广告弹窗 🔼 -->
 </body>
